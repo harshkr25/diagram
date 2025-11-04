@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>3D ER Diagram</title>
+    <style>
+        body { margin: 0; }
+        canvas { display: block; }
+        #info {
+            position: absolute;
+            top: 10px;
+            width: 100%;
+            text-align: center;
+            color: white;
+            font-family: Arial, sans-serif;
+            font-size: 16px;
+        }
+    </style>
+</head>
+<body>
+    <div id="info">3D ER Diagram Concept | Drag to Rotate, Scroll to Zoom</div>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+
+    <script>
+        // === 1. BASIC SCENE SETUP ===
+        const scene = new THREE.Scene();
+        scene.background = new THREE.Color(0x111122); // Dark blue background
+
+        const camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 1000);
+        camera.position.z = 15;
+
+        const renderer = new THREE.WebGLRenderer({ antialias: true });
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        document.body.appendChild(renderer.domElement);
+
+        // Add mouse controls to rotate (drag) and zoom (scroll)
+        const controls = new THREE.OrbitControls(camera, renderer.domElement);
+        controls.enableDamping = true;
+        controls.dampingFactor = 0.05;
+
+        // === 2. ADD LIGHTS ===
+        const ambientLight = new THREE.AmbientLight(0x404040, 2); // Soft white light
+        scene.add(ambientLight);
+        const directionalLight = new THREE.DirectionalLight(0xffffff, 1.5);
+        directionalLight.position.set(5, 5, 10);
+        scene.add(directionalLight);
+
+        // === 3. HELPER FUNCTION TO CREATE TEXT LABELS ===
+        function createTextSprite(message) {
+            const canvas = document.createElement('canvas');
+            const context = canvas.getContext('2d');
+            context.font = 'Bold 48px Arial';
+            context.fillStyle = 'rgba(255, 255, 255, 1.0)';
+            context.fillText(message, 0, 50);
+
+            const texture = new THREE.CanvasTexture(canvas);
+            const spriteMaterial = new THREE.SpriteMaterial({ map: texture });
+            const sprite = new THREE.Sprite(spriteMaterial);
+            
+            // Scale sprite to be readable
+            sprite.scale.set(3, 1.5, 1.0);
+            return sprite;
+        }
+
+        // === 4. CREATE ENTITIES (THE BOXES) ===
+        const entityGeometry = new THREE.BoxGeometry(4, 2, 1);
+        
+        // --- Define materials ---
+        const primaryMaterial = new THREE.MeshPhongMaterial({ color: 0x007bff }); // Blue
+        const linkingMaterial = new THREE.MeshPhongMaterial({ color: 0xffa500 }); // Orange
+        const lookupMaterial = new THREE.MeshPhongMaterial({ color: 0x28a745 });  // Green
+
+        // --- Create entity meshes ---
+        const user = new THREE.Mesh(entityGeometry, primaryMaterial);
+        user.position.set(-6, 4, 0);
+        scene.add(user);
+        const userLabel = createTextSprite('User');
+        userLabel.position.set(-6, 5.5, 0);
+        scene.add(userLabel);
+
+        const hologramModel = new THREE.Mesh(entityGeometry, primaryMaterial);
+        hologramModel.position.set(6, 4, 0);
+        scene.add(hologramModel);
+        const modelLabel = createTextSprite('HologramModel');
+        modelLabel.position.set(6, 5.5, 0);
+        scene.add(modelLabel);
+
+        const sessionLog = new THREE.Mesh(entityGeometry, linkingMaterial);
+        sessionLog.position.set(0, 0, 0);
+        scene.add(sessionLog);
+        const sessionLabel = createTextSprite('SessionLog');
+        sessionLabel.position.set(0, 1.5, 0);
+        scene.add(sessionLabel);
+
+        const gesture = new THREE.Mesh(entityGeometry, lookupMaterial);
+        gesture.position.set(-6, -4, 0);
+        scene.add(gesture);
+        const gestureLabel = createTextSprite('Gesture');
+        gestureLabel.position.set(-6, -2.5, 0);
+        scene.add(gestureLabel);
+
+        const command = new THREE.Mesh(entityGeometry, lookupMaterial);
+        command.position.set(6, -4, 0);
+        scene.add(command);
+        const commandLabel = createTextSprite('Command');
+        commandLabel.position.set(6, -2.5, 0);
+        scene.add(commandLabel);
+
+        const gestureMapping = new THREE.Mesh(entityGeometry, linkingMaterial);
+        gestureMapping.position.set(0, -8, 0);
+        scene.add(gestureMapping);
+        const mappingLabel = createTextSprite('GestureMapping');
+        mappingLabel.position.set(0, -6.5, 0);
+        scene.add(mappingLabel);
+
+        // === 5. CREATE RELATIONSHIPS (THE LINES) ===
+        const lineMaterial = new THREE.LineBasicMaterial({ color: 0xffffff, linewidth: 2 });
+
+        function createLine(startPos, endPos) {
+            const points = [];
+            points.push(startPos);
+            points.push(endPos);
+            const geometry = new THREE.BufferGeometry().setFromPoints(points);
+            return new THREE.Line(geometry, lineMaterial);
+        }
+
+        // --- Connect tables ---
+        scene.add(createLine(user.position, sessionLog.position));
+        scene.add(createLine(hologramModel.position, sessionLog.position));
+        scene.add(createLine(gesture.position, gestureMapping.position));
+        scene.add(createLine(command.position, gestureMapping.position));
+
+        // === 6. ANIMATION LOOP ===
+        function animate() {
+            requestAnimationFrame(animate);
+            controls.update(); // Update mouse controls
+            renderer.render(scene, camera);
+        }
+
+        // Handle window resize
+        window.addEventListener('resize', () => {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        }, false);
+
+        animate();
+    </script>
+</body>
+</html>
